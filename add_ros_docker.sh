@@ -1,5 +1,4 @@
 #!/bin/bash
-
-# open additional terminal tab
-sudo docker exec -it mxck2_humble bash
-
+set -e
+cd "$(dirname "$0")"
+docker compose -f .devcontainer/docker-compose.yml exec dev bash

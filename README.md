@@ -1,121 +1,75 @@
-# MXCarkit ROS2 Humble Workspace
+# MXcarkit ROS 2 Jazzy workspace
 
-## Quick Start
+One development container for vehicle control, sensors and perception on the Orin Nano with JetPack 7.2.1. CUDA and ROS are installed in the image; the host needs Docker and the NVIDIA Container Toolkit.
 
+The workspace contains `mxck_run`, `vehicle_control`, and eight independent Git submodules. Manufacturer packages are installed under `/opt/vendor_ws` in the image. They do not belong in this repository's `src` directory.
 
-Clone this repository.
-```
-git clone -b main https://github.com/william-mx/mxck2_ws.git ~/mxck2_ws
-```
+## Students: pull and develop
 
-Make shell scripts and python files executable.
-```
+The maintainer must publish `mxwilliam/mxck:jazzy-orin` before the pull command below can work.
+
+```bash
+git clone --recurse-submodules -b orin_ws https://github.com/william-mx/mxck2_ws.git ~/mxck2_ws
 cd ~/mxck2_ws
-sudo find . -type f -name '*.py' -o -name '*.sh' -exec chmod +x {} \;
-sudo find . -type f -name '*.py' -exec dos2unix {} \;
+docker compose -f .devcontainer/docker-compose.yml pull
+docker compose -f .devcontainer/docker-compose.yml run --rm dev
 ```
 
-Build docker image.
+Inside the container, build the student workspace once and source it:
+
+```bash
+colcon build --symlink-install
+source install/setup.bash
 ```
-sudo docker build -t mxck2_humble .
+
+Repeat the build after changing packages. New container shells source an existing workspace installation automatically. Opening a shell never builds packages or starts sensors or motors.
+
+For a persistent VS Code development container, connect to the Jetson with Remote SSH and choose **Reopen in Container**. For a terminal-only persistent container:
+
+```bash
+docker compose -f .devcontainer/docker-compose.yml up -d
+./add_ros_docker.sh
 ```
 
-## 1. MXcarkit Components and Wiring Overview
+`./run_ros_docker.sh` opens a temporary development shell. Set `MXCK_IMAGE` to use a different published tag. Set `ROS_DOMAIN_ID` to the domain assigned to your vehicle (default: 30).
 
-<img src="images/mxcarkit_components.jpg" title="Flowchart" width="800">
+## Maintainers: build, check and publish
 
-At the heart of the setup, we find the **NVIDIA Jetson**, which is the computing unit of the MXcarkit. A **USB Hub** is attached to it, expanding the maximum number of USB ports available. Both the USB Hub and the Jetson are powered by a **Powerbank**, ensuring a reliable power supply for operations. The Jetson operates with the JetPack SDK installed, utilizing `Ubuntu L4T (Linux for Tegra)` as its operating system, which is specifically optimized for high-performance computing and AI applications.
+Build on the ARM64 Jetson:
 
-On the bottom left, the Microcontroller subsystem is presented. The core of this subsystem is an STM32 Nucleo microcontroller, which is connected via Micro USB to the Jetson. Depending on the ROS distribution utilized on the Jetson, there can be either `rosserial` for ROS or `micro-ROS` for ROS2 installed to facilitate communication. The Microcontroller is tasked with reading sensor data from the **RC Receiver**, the **Ultrasonic Sensors**, and the **IMU** (Inertial Measurement Unit), sending this data as ROS messages to the Jetson. In the reverse direction, it can receive messages from the Jetson to control the Lights via the **LED Driver**, demonstrating bidirectional communication capabilities.
+```bash
+docker build -t mxwilliam/mxck:jazzy-orin .
+docker compose -f .devcontainer/docker-compose.yml run --rm dev bash -c 'colcon build --symlink-install'
+docker compose -f .devcontainer/docker-compose.yml run --rm dev python tests/gpu_smoke.py
+```
 
-On the bottom right, the VESC subsystem is illustrated. The **VESC**, an electronic speed controller, receives commands from the Jetson and controls the **BLDC motor** and the **servo motor** to drive the vehicle. This subsystem is powered by a **4S LiPo battery**. For optimal operation, the correct `VESC Firmware` must be flashed onto the VESC.
+The smoke test runs GPU calculations, torchvision NMS, a freshly built TensorRT engine through PilotNet's PyCUDA loader, YOLO inference with the bundled checkpoint, and ROS message conversions. It does not start vehicle nodes.
 
-At the top right, the **Remote Controller** is noted for its role in sending a PWM Signal to the RC Receiver. This signal is then interpreted by the Microcontroller, which sends the data to the Jetson. Subsequently, the Jetson passes these commands to the VESC, prompting the vehicle to move.
+Commit and push each changed submodule on its own branch before updating and publishing the parent workspace gitlinks and `orin_ws` branch. This keeps a fresh recursive clone reproducible.
 
-Additionally, the setup includes the **RPLidar** and the **Intel D435i RealSense Camera** at the top, both of which are connected to the Jetson via USB. These sensors play critical roles in environmental perception, enabling advanced navigation and interaction capabilities for the MXcarkit.
+After validation, publish the image from your Docker Hub account:
 
-This configuration illustrates a comprehensive and integrated approach to robotic vehicle design, leveraging the MXcarkit's modular components for a wide range of applications in robotics and autonomous systems.
+```bash
+docker login
+docker push mxwilliam/mxck:jazzy-orin
+```
 
-## 2. System Software and Firmware Configuration Overview
+Students pull the published image; they do not need to compile CUDA, RealSense or vendor ROS packages. Their own ROS packages still build explicitly in the mounted workspace.
 
-In the components overview at the top, we identify three critical subsystems: the Jetson, the VESC, and the microcontroller. Each subsystem's corresponding operating software or firmware is denoted in gray at the bottom right.
+The image pins CUDA 13.2.1, PyTorch 2.10.0, torchvision 0.25.0, TensorRT 10.16.1.11, Ultralytics 8.4.215, RealSense SDK/wrapper 2.58.4/4.58.4, and upstream RPLIDAR ROS 2.1.4. The LiDAR driver is built under `/opt/vendor_ws`; the older Jazzy apt driver crashed with angle compensation enabled on the attached device. `ros2_pydata` is installed from its GitHub repository at the commit recorded in the Dockerfile. Rebuild TensorRT engines on this Jetson; engines from older JetPack/TensorRT versions are not portable.
 
-- **Jetson Configuration**: 
-  - We install **NVIDIA's JetPack SDK** on the Jetson, which utilizes **Ubuntu L4T** as the operating system. 
-  - Depending on the JetPack version, it is Ubuntu 18.04 for JetPack versions below a specific threshold, and Ubuntu 20.04 for newer versions. 
-  - To flash the Jetson, first check your hardware version and then select the latest supported [JetPack version](https://developer.nvidia.com/embedded/jetpack-archive). 
-  - It is recommended to install it using the SDK Manager. [Installation Guide](https://docs.nvidia.com/sdk-manager/install-with-sdkm-jetson/index.html).
+Before using PilotNet, rebuild its supplied engine inside the container:
 
-- **Microcontroller Configuration**: 
-  - You must choose the right firmware depending on the ROS Distribution you plan to use on your Jetson, whether it's ROS or ROS2. 
-  - The instructions for flashing the Jetson and the firmware can be found [here](https://github.com/william-mx/MXcarkit/tree/main/stm_nucleo).
+```bash
+python -m pilotnet.build_engine src/pilotnet/models/apricot-cherry-23/pilotnet.onnx
+```
 
-- **VESC Configuration**: 
-  - It's necessary to write the correct VESC firmware on our VESC and set the motor and application configuration appropriately to match our vehicle hardware. 
-  - The instructions, firmware, and configurations can be found [here](https://github.com/william-mx/MXcarkit/tree/main/vesc).
+YOLO uses `src/yolo_vision/models/best.pt` when supplied. Otherwise, it uses the image’s bundled YOLO11n COCO checkpoint at `/opt/models/yolo11n.pt`; no first-run download is needed. Your traffic-sign model still needs its own trained weights.
 
-## 3. Accessing the MXCarKit: Connection Guide
+## Hardware access
 
-To communicate with the Carkit, make sure you're on the same network.You can connect to the Jetson via **USB**, **Ethernet**, **Wi-Fi**, or a **hotspot** — each assigns a different IP address.Use the `ifconfig` command on the Jetson to find the correct IP address for your current connection.
+The Compose service exposes USB, serial and input devices to the development container, uses the NVIDIA runtime, and shares the host network and IPC for ROS discovery and same-host Fast DDS data delivery. Host udev rules provide `/dev/vesc` and `/dev/stm32_nucleo`. Identify the LiDAR adapter and pass its stable serial path explicitly, for example `run_lidar lidar_port:=/dev/serial/by-id/YOUR_LIDAR_ID`. The launch is configured for A2M12 at 256000 baud; it does not guess a serial device.
 
-<img src="images/connections.jpg" title="Connections Overview" width="800">
+RealSense uses RSUSB and needs no host SDK or patched camera kernel. On 2026-11-20, the attached D435IF produced RGB/depth near 15 Hz and IMU near 200 Hz, the LiDAR produced scans near 10.6 Hz, and VESC firmware 7.0 produced telemetry at 50 Hz. The host permissions worked without changing udev rules, including unprivileged container tests. The camera logged intermittent USB control-transfer warnings and missing IMU calibration, so precision calibration and prolonged reliability remain separate checks. Motor/servo commands and the existing microcontroller firmware were not tested. Do not flash firmware as part of an image build.
 
-
-⚠️ Note: Connecting a screen, keyboard, and mouse directly for a desktop setup is possible but generally discouraged.  
-This is mainly useful for initial configuration or troubleshooting and is not recommended for regular use.
-
-### SSH Key Setup
-
-It is best practice to configure SSH key-based authentication for secure and convenient access, which requires an SSH key and a configuration file placed in the correct directory (usually `~/.ssh/`). See the template file: [`mxck_ssh_template`](./ssh_config_template)
-
-
-<img src="images/ssh_connection.png" title="SSH Key Setup" width="800">
-
-
-
-### Recommended Development Workflow
-
-For a smooth development experience with IDE support, it is recommended to use the Visual Studio Code Remote Development extensions.  
-This allows direct development on the Jetson inside Docker containers while providing full IDE features like terminal, debugging, and code navigation from your laptop.
-
-<img src="images/vscode_remote_development.png" title="SSH Key Setup" width="800">
-
-## 4. Software Architecture Overview
-The MXCarKit software is fully containerized to keep the system clean, modular, and easy to maintain. We avoid installing software directly on the host (Jetson) and instead use Docker to encapsulate all dependencies and services. Each container is responsible for a single concern, following best practices.
-
-## 5. Base Docker Images
-We use two distinct base images:
-- `ros:humble-ros-base-jammy`: This is our primary image for handling sensor data and vehicle control. Although this image lacks native GPU hardware support, it is ideal for most packages because ROS 2 Humble provides compatibility and out-of-the-box support for tooling such as Foxglove.
-- `ultralytics/ultralytics:latest-jetson-jetpack5`: This image is used for implementing driving functions that require GPU acceleration (e.g., neural networks for perception).
-
-## 6. ROS Workspaces
-We separate our logic into two ROS workspaces:
-- `mxck2_ws`: Contains the core functionality.
-  - `vehicle_control` package: Handles low-level control, including reading PWM signals from the remote controller and translating them for the VESC motor controller so the vehicle can move.
-  - `mxck_run` package: Provides a centralized launch file (`mxck_run_launch.py`) that manages all sensors and actuators. `mxck_run` doesn’t contain any packages; it only has this launch file to start other nodes from a single point. You can initiate the launch file and pass arguments — by default, all arguments are set to false. Set them to true to start specific nodes as needed. For example:
-
-    ```bash
-    ros2 launch mxck_run mxck_run_launch.py run_camera:=true run_lidar:=true
-    ```
-
-    This command starts the camera and lidar nodes by setting their arguments to true.
-
-- `development_ws`: Dedicated to driving functions that leverage GPU support and advanced perception algorithms. This workspace can be downloaded directly from the development branch using:
-
-    ```bash
-    git clone --recurse-submodules -b development_ws https://github.com/william-mx/mxck2_ws.git ~/development_ws
-    ```
-
-## 7. Container Management with Portainer
-Portainer is configured to automatically run when the Jetson starts, so it is immediately available after boot. You can access the Portainer web interface by navigating to `http://<ip-address>:9000`, for example: `http://192.168.55.1:9000/`
-
-<img src="images/portainer.png" title="Portainer" width="800">
-
-Once logged in, you can conveniently start the sensors and motors directly from the Portainer interface by running individual containers, such as the `mxck2_camera` container to start the camera.
-
-We use Portainer for user-friendly container orchestration and management. Following the principle that "each container should have only one concern and only one process," we deploy separate containers for individual functions. 
-
-This modular approach improves reliability, observability, and user experience.
-
-## 8. Web-based User Interface
-With Portainer and our Docker setup, all major MXcarkit functions can be managed from a web browser. This allows users to start, stop, and monitor components easily without needing a development environment locally. The interface is mobile-friendly, so it works even from a smartphone.
+Aliases in `.bash_aliases` start individual functions explicitly. `kickstart`, PilotNet, parking and speed-control aliases can activate vehicle control; only run them when the vehicle is prepared for operation.

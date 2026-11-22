@@ -6,6 +6,7 @@ from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.substitutions import FindPackageShare
 from launch.conditions import IfCondition
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 import subprocess
 
 
@@ -52,6 +53,7 @@ def generate_launch_description():
         ("run_foxglove", "false", "Flag to run Foxglove bridge"),
         ("run_camera", "false", "Flag to run RGB camera"),
         ("run_lidar", "false", "Flag to run LiDAR"),
+        ("lidar_port", "", "LiDAR serial path, preferably /dev/serial/by-id/..."),
         ("run_micro", "false", "Flag to run micro-ROS"),
         ("broadcast_tf", "false", "Flag to broadcast TFs"),
         ("run_motors", "false", "Flag to start manual control"),
@@ -66,7 +68,6 @@ def generate_launch_description():
 
     # Package Paths
     realsense_pkg = FindPackageShare("realsense2_camera")
-    lidar_pkg = FindPackageShare("rplidar_ros")
     micro_ros_pkg = "micro_ros_agent"
     tf_broadcast_pkg = FindPackageShare("mxck_run")
     foxglove_pkg = FindPackageShare("foxglove_bridge")
@@ -120,14 +121,20 @@ def generate_launch_description():
         ]
     )
 
-    # Conditionally include the LiDAR launch file
-    lidar_launch = GroupAction(
+    # Launch the driver directly with explicit A2M12 settings.
+    lidar_launch = Node(
+        package="rplidar_ros",
+        executable="rplidar_composition",
+        name="rplidar_node",
         condition=IfCondition(LaunchConfiguration("run_lidar")),
-        actions=[
-            IncludeLaunchDescription(
-                PythonLaunchDescriptionSource([lidar_pkg, "/launch/rplidar_a2m12_launch.py"])
-            )
-        ]
+        parameters=[{
+            "serial_port": ParameterValue(LaunchConfiguration("lidar_port"), value_type=str),
+            "serial_baudrate": 256000,
+            "frame_id": "laser",
+            "inverted": False,
+            "angle_compensate": True,
+        }],
+        output="screen",
     )
 
     # Conditionally start micro-ROS agent

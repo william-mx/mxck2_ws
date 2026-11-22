@@ -1,18 +1,23 @@
-version: "3.8"
-
-x-common-setup: &common-setup
-  build:
-    context: ..
-    dockerfile: Dockerfile
-  privileged: true
-  network_mode: mxck0021-net
-  volumes:
-    - /home/mxck/mxck2_ws:/mxck2_ws
-    - /dev:/dev
-  stdin_open: true
-
 services:
-  control:
-    <<: *common-setup
-    container_name: mxck2_control
+  dev:
+    image: ${MXCK_IMAGE:-mxwilliam/mxck:jazzy-orin}
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    working_dir: /mxck2_ws
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-30}
+    volumes:
+      - ..:/mxck2_ws
+      - /dev:/dev
+    # USB/serial devices can reconnect while this development shell is open.
+    device_cgroup_rules:
+      - 'c 189:* rmw'
+      - 'c 166:* rmw'
+      - 'c 188:* rmw'
+      - 'c 13:* rmw'
+    stdin_open: true
+    tty: true
     command: bash

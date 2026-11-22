@@ -1,7 +1,7 @@
 {
 	"name": "MXCK2 Workspace",
 	"dockerComposeFile": "docker-compose.yml",
-	"service": "control",
+	"service": "dev",
 	"workspaceFolder": "/mxck2_ws",
 
 	"customizations": {
