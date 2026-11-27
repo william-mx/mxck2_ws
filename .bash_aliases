@@ -9,6 +9,9 @@ alias kickstart='ros2 launch vehicle_control manual_control_launch.py'
 # Start micro-ROS node
 alias run_micro='ros2 launch mxck_run mxck_run_launch.py run_micro:=true'
 
+# Start micro-ROS, wait ten seconds, then demonstrate the lights.
+alias run_lights='ros2 launch light_control lights_example_launch.py'
+
 # Run LiDAR
 alias run_lidar='ros2 launch mxck_run mxck_run_launch.py run_lidar:=true'
 

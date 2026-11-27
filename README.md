@@ -2,7 +2,7 @@
 
 One development container for vehicle control, sensors and perception on the Orin Nano with JetPack 7.2.1. CUDA and ROS are installed in the image; the host needs Docker and the NVIDIA Container Toolkit.
 
-The workspace contains `mxck_run`, `vehicle_control`, and eight independent Git submodules. Manufacturer packages are installed under `/opt/vendor_ws` in the image. They do not belong in this repository's `src` directory.
+The workspace contains `mxck_run`, `vehicle_control`, and nine independent Git submodules, including `light_control`. Manufacturer packages are installed under `/opt/vendor_ws` in the image. They do not belong in this repository's `src` directory.
 
 ## Students: pull and develop
 
@@ -73,3 +73,21 @@ The Compose service exposes USB, serial and input devices to the development con
 RealSense uses RSUSB and needs no host SDK or patched camera kernel. On 2026-11-20, the attached D435IF produced RGB/depth near 15 Hz and IMU near 200 Hz, the LiDAR produced scans near 10.6 Hz, and VESC firmware 7.0 produced telemetry at 50 Hz. The host permissions worked without changing udev rules, including unprivileged container tests. The camera logged intermittent USB control-transfer warnings and missing IMU calibration, so precision calibration and prolonged reliability remain separate checks. Motor/servo commands and the existing microcontroller firmware were not tested. Do not flash firmware as part of an image build.
 
 Aliases in `.bash_aliases` start individual functions explicitly. `kickstart`, PilotNet, parking and speed-control aliases can activate vehicle control; only run them when the vehicle is prepared for operation.
+
+## Customer lighting demonstration
+
+After building and sourcing the workspace, run `run_lights` in the container.
+It starts micro-ROS, waits ten seconds, then runs a roughly one-minute sequence:
+front headlights, high beam, left indicators, right indicators, all three rear
+brake lights, off, then red/green/blue rear status LED and all off. Vehicle-light
+stages last six seconds, indicators blink slowly, and each color lasts five
+seconds. The agent stays running for ultrasonic and MCU IMU data until Ctrl+C.
+
+Do not start `run_micro` separately for this combined demonstration. If an agent
+is already running, use `ros2 run light_control switch_lights_on` instead.
+The lighting launch does not start the motor driver or RC control.
+
+The alias is bundled when building the image. With an older image, load the
+updated workspace aliases using `source /mxck2_ws/.bash_aliases`.
+The mxck0030 demonstration was validated with `ROS_DOMAIN_ID=0`; set
+`export ROS_DOMAIN_ID=0` for its current firmware before starting the launch.

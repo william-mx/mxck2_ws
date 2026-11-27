@@ -24,3 +24,7 @@
 [submodule "src/pilotnet"]
 	path = src/pilotnet
 	url = https://github.com/william-mx/pilotnet.git
+[submodule "src/light_control"]
+	path = src/light_control
+	url = git@github.com:william-mx/light_control.git
+	branch = main
