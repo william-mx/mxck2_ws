@@ -2,3 +2,5 @@
 !Dockerfile
 !ros_entrypoint.sh
 !.bash_aliases
+!scripts/
+!scripts/reset_micro

@@ -14,6 +14,8 @@ import subprocess
 TOPIC_WHITELIST = [
     # === Base Topics ===
     "/tf_static",
+    "/tf",
+    "/robot_description",
     "/rc/ackermann_cmd",
     "/autonomous/ackermann_cmd",
     "/scan",

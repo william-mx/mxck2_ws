@@ -1,0 +1,81 @@
+name: mxck-introduction
+
+x-ros: &ros
+  image: ${MXCK_IMAGE:-mxwilliam/mxck:jazzy-orin}
+  runtime: nvidia
+  network_mode: host
+  ipc: host
+  working_dir: /mxck2_ws
+  init: true
+  restart: "no"
+  profiles: [demo]
+  stop_signal: SIGINT
+  stop_grace_period: 20s
+  environment:
+    ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?Set ROS_DOMAIN_ID in customer-demo.env}
+    NVIDIA_VISIBLE_DEVICES: all
+    NVIDIA_DRIVER_CAPABILITIES: compute,utility
+  volumes:
+    - ..:/mxck2_ws:ro
+    - /dev:/dev
+    - /opt/SEGGER:/opt/SEGGER:ro
+    - ../scripts/reset_micro:/usr/local/bin/reset_micro:ro
+  device_cgroup_rules:
+    - 'c 189:* rmw'
+    - 'c 166:* rmw'
+    - 'c 188:* rmw'
+    - 'c 13:* rmw'
+
+services:
+  portainer:
+    image: portainer/portainer-ce:2.45.4
+    container_name: mxck-portainer
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9443:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+      - ../.customer-demo/portainer-admin-password:/run/secrets/portainer-admin-password:ro
+    command: [-H, unix:///var/run/docker.sock, --admin-password-file, /run/secrets/portainer-admin-password]
+
+  micro:
+    <<: *ros
+    profiles: []
+    container_name: mxck-micro
+    restart: unless-stopped
+    command: [ros2, launch, vehicle_control, micro_launch.py]
+
+  foxglove:
+    <<: *ros
+    container_name: mxck-foxglove
+    command: [ros2, launch, mxck_run, mxck_run_launch.py, "run_foxglove:=true", "broadcast_tf:=true"]
+
+  camera:
+    <<: *ros
+    container_name: mxck-camera
+    command: [ros2, launch, mxck_run, realsense_launch.py, "camera:=true"]
+
+  lidar:
+    <<: *ros
+    container_name: mxck-lidar
+    command: [ros2, launch, mxck_run, mxck_run_launch.py, "run_lidar:=true", "lidar_port:=${LIDAR_PORT:?Set the stable LIDAR_PORT in customer-demo.env}"]
+
+  kickstart:
+    <<: *ros
+    container_name: mxck-kickstart
+    command: [bash, -c, "test -e /dev/vesc || { echo 'VESC missing: connect and power the motor controller, then start again.' >&2; exit 1; }; exec ros2 launch vehicle_control manual_control_launch.py start_micro:=false"]
+
+  pdc:
+    <<: *ros
+    container_name: mxck-pdc
+    command: [ros2, launch, pdc_visualization, pdc_launch.py]
+
+  lights:
+    <<: *ros
+    container_name: mxck-lights
+    command: [ros2, launch, light_control, lights_example_launch.py]
+
+volumes:
+  portainer_data:
+    name: mxck_portainer_data

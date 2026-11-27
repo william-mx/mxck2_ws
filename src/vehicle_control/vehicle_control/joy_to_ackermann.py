@@ -99,13 +99,14 @@ def main(args=None):
 
     ctrl = JoyControl()
 
-    rclpy.spin(ctrl)
-
-    # Destroy the node explicitly
-    # (optional - otherwise it will be done automatically
-    # when the garbage collector destroys the node object)
-    ctrl.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(ctrl)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        ctrl.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

@@ -1,6 +1,8 @@
 build/
 install/
 log/
+.customer-demo/
+.devcontainer/customer-demo.env
 **/__pycache__/
 src/mxck_run/bagfiles/
 !src/mxck_run/bagfiles/ros2_bag_conversion.yaml

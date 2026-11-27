@@ -1,18 +1,24 @@
-# SSH Config Template for MXcarkit
-# Copy this block into your ~/.ssh/config and replace 'mxck0000'
-# with the correct identifier (e.g. mxck0032, etc.)
-
-Host wifi_mxck0000 usb_mxck0000 hotspot_mxck0000
+# Replace mxck0000 and the Wi-Fi address with the customer's car details.
+# Put the supplied private key and known-hosts file in ~/.ssh/.
+Host usb_mxck0000 wifi_mxck0000
   User mxck
-  IdentityFile C:/Users/WilliamEngel/.ssh/mxck0000
-  HostKeyAlias mxck0000_key
-
-# Example per-connection overrides
-Host wifi_mxck0000
-  HostName 192.168.0.101   # change as needed (DHCP on Wi-Fi router)
+  IdentityFile ~/.ssh/mxck0000_customer
+  IdentitiesOnly yes
+  HostKeyAlias mxck0000
+  UserKnownHostsFile ~/.ssh/mxck0000_known_hosts
+  StrictHostKeyChecking yes
+  ExitOnForwardFailure yes
+  ServerAliveInterval 15
+  ServerAliveCountMax 3
+  LocalForward 9443 127.0.0.1:9443
+  LocalForward 8765 127.0.0.1:8765
 
 Host usb_mxck0000
-  HostName 192.168.55.1    # static (USB tether)
+  HostName 192.168.55.1
 
-Host hotspot_mxck0000
-  HostName 10.42.0.1       # static (hotspot)
+Host wifi_mxck0000
+  HostName 192.168.0.101
+
+# Keep one tunnel open: ssh -N usb_mxck0000 (or wifi_mxck0000).
+# Portainer: https://localhost:9443
+# Foxglove WebSocket: ws://localhost:8765

@@ -74,6 +74,48 @@ RealSense uses RSUSB and needs no host SDK or patched camera kernel. On 2026-11-
 
 Aliases in `.bash_aliases` start individual functions explicitly. `kickstart`, PilotNet, parking and speed-control aliases can activate vehicle control; only run them when the vehicle is prepared for operation.
 
+## Portainer customer introduction
+
+See [CUSTOMER_INTRODUCTION.md](CUSTOMER_INTRODUCTION.md) for the operator sequence.
+The restored `.devcontainer/docker-compose.all.yml` uses the existing image and
+launches; it does not build software when a customer presses Start. It supplies
+Portainer CE 2.45.4 and named Foxglove, camera, LiDAR, micro, kickstart, PDC and
+lights containers. Portainer and micro start with Docker; demo containers have
+no automatic restart. They share host networking, IPC and one explicit ROS domain.
+Kickstart reuses the persistent MCU service, so stopping driving leaves USS/IMU
+available for PDC and lights. Foxglove supplies the fixed transforms throughout.
+
+Provision on the Jetson after building/sourcing the workspace:
+
+```bash
+cp .devcontainer/customer-demo.env.example .devcontainer/customer-demo.env
+# Edit ROS_DOMAIN_ID and LIDAR_PORT for the car; use the stable serial-by-id path.
+./scripts/setup_customer_demo.sh
+```
+
+The script creates all containers and starts only Portainer and micro. Demo
+services use the `demo` Compose profile, so an ordinary Compose `up` starts only
+Portainer and micro. During provisioning, stop other MCU-owning containers first;
+the customer names must not already belong to a different Compose project.
+Provision only while driving is stopped. The initial Portainer admin password is
+generated once in `.customer-demo/portainer-admin-password` (excluded from Git).
+The persistent `mxck_portainer_data` volume retains the account and settings.
+The UI listens on Jetson loopback port 9443; `ssh_config_template` forwards it and
+Foxglove port 8765. Supply a separate customer SSH key, the car's verified host key,
+and the completed configuration through the customer access bundle.
+
+Validated on mxck0030 on 2026-11-27 with the body and VESC disconnected: 22
+software tests passed, Portainer controlled the introduction sequence, camera
+images and LiDAR scans reached Foxglove, MCU IMU stayed near 49.5 Hz, PDC
+published empty clouds, and the light command sequence ended with both outputs
+off. PDC and the three RC Python nodes stopped cleanly. Actual driving, valid USS
+distances and visible lamps still require connected hardware.
+
+Starting/stopping containers through Portainer does not start their Compose
+dependencies. Keep `mxck-micro` running and start `mxck-foxglove` before the demos.
+If VESC is disconnected, kickstart exits before launching motor nodes. With no
+body, PDC publishes empty clouds until positive USS readings become available.
+
 ## Customer lighting demonstration
 
 After building and sourcing the workspace, run `run_lights` in the container.
