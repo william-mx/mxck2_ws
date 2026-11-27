@@ -12,6 +12,8 @@ services:
     volumes:
       - ..:/mxck2_ws
       - /dev:/dev
+      - /opt/SEGGER:/opt/SEGGER:ro
+      - ../scripts/reset_micro:/usr/local/bin/reset_micro:ro
     # USB/serial devices can reconnect while this development shell is open.
     device_cgroup_rules:
       - 'c 189:* rmw'

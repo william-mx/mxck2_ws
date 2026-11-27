@@ -1,0 +1,20 @@
+#!/bin/bash
+# Restart the STM32 through its attached J-Link; do not rewrite firmware.
+set -euo pipefail
+
+jlink_exe=${JLINK_EXE:-/opt/SEGGER/JLink/JLinkExe}
+if [[ ! -x "$jlink_exe" ]]; then
+    echo "J-Link not found at $jlink_exe; mount /opt/SEGGER into the container." >&2
+    exit 127
+fi
+
+commands=$(mktemp)
+trap 'rm -f "$commands"' EXIT
+printf 'reset\ngo\nexit\n' > "$commands"
+probe=()
+if [[ -n ${JLINK_SERIAL:-} ]]; then
+    probe=(-USB "$JLINK_SERIAL")
+fi
+
+timeout 20s "$jlink_exe" "${probe[@]}" -device STM32L432KC -if SWD -speed 4000 \
+    -autoconnect 1 -NoGui 1 -ExitOnError 1 -CommandFile "$commands"

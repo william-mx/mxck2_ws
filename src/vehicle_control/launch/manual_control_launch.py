@@ -2,12 +2,19 @@ import os
 import yaml
 import subprocess
 from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
 
 
 def generate_launch_description():
-    ld = LaunchDescription()
+    ld = LaunchDescription([
+        DeclareLaunchArgument('reset_micro', default_value='true'),
+        DeclareLaunchArgument('start_micro', default_value='true'),
+    ])
 
     # Load config paths
     pkg_dir = get_package_share_directory('vehicle_control')
@@ -29,13 +36,10 @@ def generate_launch_description():
         respawn_delay=20.0
     )
 
-    micro_ros_agent = Node(
-        package='micro_ros_agent',
-        executable='micro_ros_agent',
-        name='micro_ros_agent',
-        arguments=['serial', '-b', '921600', '--dev', '/dev/stm32_nucleo'],
-        respawn=True,
-        respawn_delay=20.0
+    micro_ros_agent = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(pkg_dir, 'launch', 'micro_launch.py')),
+        launch_arguments={'reset_micro': LaunchConfiguration('reset_micro')}.items(),
+        condition=IfCondition(LaunchConfiguration('start_micro')),
     )
 
     rc2joy = Node(
@@ -82,8 +86,7 @@ def generate_launch_description():
 
     # Conditionally add input nodes
     if control_type == 'rc':
-        if micro_ros_agent.name not in running_nodes:
-            ld.add_action(micro_ros_agent)
+        ld.add_action(micro_ros_agent)
         if rc2joy.name not in running_nodes:
             ld.add_action(rc2joy)
     else:

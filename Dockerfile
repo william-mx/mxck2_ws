@@ -69,6 +69,7 @@ RUN mkdir -p /opt/models \
 
 COPY ros_entrypoint.sh /ros_entrypoint.sh
 COPY .bash_aliases /root/.bash_aliases
+COPY --chmod=755 scripts/reset_micro /usr/local/bin/reset_micro
 # Use the JetPack driver; Toolkit 1.19 cannot parse the bundled Orin compat library.
 RUN rm -rf /usr/local/cuda/compat /usr/local/cuda/compat_orin \
     && chmod +x /ros_entrypoint.sh \

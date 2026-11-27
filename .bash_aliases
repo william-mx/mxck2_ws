@@ -6,10 +6,10 @@ alias run_foxglove='ros2 launch mxck_run mxck_run_launch.py run_foxglove:=true b
 # Manual vehicle control (e.g. rc control)
 alias kickstart='ros2 launch vehicle_control manual_control_launch.py'
 
-# Start micro-ROS node
+# Start micro-ROS and reset the MCU through J-Link (reset_micro also runs directly).
 alias run_micro='ros2 launch mxck_run mxck_run_launch.py run_micro:=true'
 
-# Start micro-ROS, wait ten seconds, then demonstrate the lights.
+# Start micro-ROS, reset the MCU, wait ten seconds, then demonstrate the lights.
 alias run_lights='ros2 launch light_control lights_example_launch.py'
 
 # Run LiDAR

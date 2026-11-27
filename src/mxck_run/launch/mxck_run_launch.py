@@ -55,6 +55,7 @@ def generate_launch_description():
         ("run_lidar", "false", "Flag to run LiDAR"),
         ("lidar_port", "", "LiDAR serial path, preferably /dev/serial/by-id/..."),
         ("run_micro", "false", "Flag to run micro-ROS"),
+        ("reset_micro", "true", "Reset the MCU when starting micro-ROS"),
         ("broadcast_tf", "false", "Flag to broadcast TFs"),
         ("run_motors", "false", "Flag to start manual control"),
         ("run_rs_imu", "false", "Flag to enable RealSense IMU")
@@ -68,7 +69,6 @@ def generate_launch_description():
 
     # Package Paths
     realsense_pkg = FindPackageShare("realsense2_camera")
-    micro_ros_pkg = "micro_ros_agent"
     tf_broadcast_pkg = FindPackageShare("mxck_run")
     foxglove_pkg = FindPackageShare("foxglove_bridge")
     motors_pkg = FindPackageShare("vehicle_control")
@@ -138,13 +138,9 @@ def generate_launch_description():
     )
 
     # Conditionally start micro-ROS agent
-    micro_ros_agent = Node(
-        package=micro_ros_pkg,
-        name="micro_ros_agent",
-        executable="micro_ros_agent",
-        arguments=["serial", "-b", "921600", "--dev", "/dev/stm32_nucleo"],
-        respawn=True,
-        respawn_delay=20.0,
+    micro_ros_agent = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource([motors_pkg, "/launch/micro_launch.py"]),
+        launch_arguments={"reset_micro": LaunchConfiguration("reset_micro")}.items(),
         condition=IfCondition(LaunchConfiguration("run_micro")),
     )
 
@@ -163,7 +159,11 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration("run_motors")),
         actions=[
             IncludeLaunchDescription(
-                PythonLaunchDescriptionSource([motors_pkg, "/launch/manual_control_launch.py"])
+                PythonLaunchDescriptionSource([motors_pkg, "/launch/manual_control_launch.py"]),
+                launch_arguments={
+                    "reset_micro": LaunchConfiguration("reset_micro"),
+                    "start_micro": PythonExpression(["not ", "'", LaunchConfiguration("run_micro"), "'.lower() == 'true'"]),
+                }.items(),
             )
         ]
     )
@@ -182,7 +182,6 @@ def generate_launch_description():
     node_names = {
         'foxglove_bridge': foxglove_launch,
         'camera/camera': rs_camera,
-        'micro_ros_agent': micro_ros_agent,
         'rplidar_node': lidar_launch,
     }
 
@@ -192,6 +191,7 @@ def generate_launch_description():
             ld.add_action(node)
 
     ld.add_action(tf_broadcast)
+    ld.add_action(micro_ros_agent)
     ld.add_action(motors_launch)
 
     return ld

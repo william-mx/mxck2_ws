@@ -77,17 +77,73 @@ Aliases in `.bash_aliases` start individual functions explicitly. `kickstart`, P
 ## Customer lighting demonstration
 
 After building and sourcing the workspace, run `run_lights` in the container.
-It starts micro-ROS, waits ten seconds, then runs a roughly one-minute sequence:
+It starts micro-ROS through the shared MCU launch, resets the MCU through J-Link,
+waits ten seconds after reset succeeds, then runs a roughly one-minute sequence:
 front headlights, high beam, left indicators, right indicators, all three rear
 brake lights, off, then red/green/blue rear status LED and all off. Vehicle-light
 stages last six seconds, indicators blink slowly, and each color lasts five
 seconds. The agent stays running for ultrasonic and MCU IMU data until Ctrl+C.
 
-Do not start `run_micro` separately for this combined demonstration. If an agent
-is already running, use `ros2 run light_control switch_lights_on` instead.
+An existing healthy MCU connection is reused without another reset. To run only
+the demo program, use `ros2 run light_control switch_lights_on`.
 The lighting launch does not start the motor driver or RC control.
 
 The alias is bundled when building the image. With an older image, load the
 updated workspace aliases using `source /mxck2_ws/.bash_aliases`.
 The mxck0030 demonstration was validated with `ROS_DOMAIN_ID=0`; set
 `export ROS_DOMAIN_ID=0` for its current firmware before starting the launch.
+
+## MCU startup and remote reset
+
+`run_micro`, `run_lights` and RC manual control share
+`vehicle_control/launch/micro_launch.py`. A new connection starts the agent at
+921600 baud, allows one second for serial startup, then runs `reset_micro`.
+Reset success marks startup complete; failure shuts down the launch. An agent
+that exits shuts down its owning launch instead of silently restarting without
+reconnecting the MCU. Manual driving must be restarted explicitly after a fault.
+No MCU firmware is rewritten.
+
+The reset command is a standalone shell script, not a ROS node or service:
+
+```bash
+reset_micro
+# Optional probe selection when more than one J-Link is attached:
+JLINK_SERIAL=776143161 reset_micro
+# Shared startup, without a reset:
+ros2 launch vehicle_control micro_launch.py reset_micro:=false
+# The same option is accepted by run_micro, run_lights and kickstart:
+run_micro reset_micro:=false
+```
+
+The Jetson needs SEGGER J-Link installed at `/opt/SEGGER/JLink` and host USB
+permissions for the probe. Compose mounts `/opt/SEGGER` read-only and places the
+workspace script at `/usr/local/bin/reset_micro`; its existing `/dev` mount and
+USB cgroup rule allow access to the probe. Recreate an existing container to apply
+new mounts. `JLINK_EXE` can override the executable path. The script times out
+after twenty seconds and propagates J-Link failures.
+
+The shared launch discovers the firmware node `/MXcarkit` in the current ROS
+domain before starting: a healthy existing connection is reused without reset.
+Stop a stalled agent that holds the serial port but exposes no MCU node before
+starting a fresh launch. Start MCU-owning launches sequentially; this discovery
+check does not arbitrate simultaneous launches. An owning launch must remain
+running while other launches reuse its connection. A direct `reset_micro` always
+resets the MCU, interrupting USS, IMU and RC; use it with driving stopped.
+
+Validated on mxck0030 on 2026-11-27: twenty software tests passed, including reset
+failure, healthy-connection reuse and reset bypass. An unprivileged Docker process
+reset J-Link probe 776143161 successfully without reflashing. The demo started
+10.037 seconds after reset completed, preserved the slow light sequence, and
+ended with both output payloads zero. The recording contained 1,456 USS and 3,780
+MCU IMU samples (about 18.92 Hz and 49.12 Hz across the reset window). USS
+messages contained `-2` on every channel both before reset (26 frames) and after
+reset (1,430 frames); distance validity did not pass this check. A later ten-second
+Compose startup check received USS at 19.21 Hz and IMU at 49.56 Hz, with USS still
+all `-2`. Earlier distance validation remains recorded separately. `run_micro`
+reused the existing connection without another reset. Motor control was not started.
+
+Reproduce the software checks inside the sourced workspace container:
+
+```bash
+python3 -m pytest -q src/vehicle_control/test/test_micro_startup.py src/light_control/test
+```
