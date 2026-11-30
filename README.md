@@ -4,6 +4,13 @@ One development container for vehicle control, sensors and perception on the Ori
 
 The workspace contains `mxck_run`, `vehicle_control`, and nine independent Git submodules, including `light_control`. Manufacturer packages are installed under `/opt/vendor_ws` in the image. They do not belong in this repository's `src` directory.
 
+For agent-assisted setup, sensor operation or development, invoke
+`$mxck-development` in Codex or `/mxck-development` in Claude Code from this
+clone. The shared [development skill](.agents/skills/mxck-development/SKILL.md)
+maps packages, topics and launch commands, including 6-axis/9-axis MCU variants
+and cars without lights. Claude's skill directory links to the canonical copy
+under `.agents/skills/`, following the same layout as Horuspy.
+
 ## Fresh Jetson: clone, build and develop
 
 First run the [MXcarkit host setup](https://github.com/william-mx/MXcarkit/tree/jetpack7-orin-nano),
