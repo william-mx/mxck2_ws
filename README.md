@@ -4,23 +4,40 @@ One development container for vehicle control, sensors and perception on the Ori
 
 The workspace contains `mxck_run`, `vehicle_control`, and nine independent Git submodules, including `light_control`. Manufacturer packages are installed under `/opt/vendor_ws` in the image. They do not belong in this repository's `src` directory.
 
-## Students: pull and develop
+## Fresh Jetson: clone, build and develop
 
-The maintainer must publish `mxwilliam/mxck:jazzy-orin` before the pull command below can work.
+First run the [MXcarkit host setup](https://github.com/william-mx/MXcarkit/tree/jetpack7-orin-nano),
+including the official SEGGER J-Link ARM64 package for automatic MCU reset.
+The Jetson needs JetPack 7.2.1 / Ubuntu 24.04 ARM64. The controller must already
+have compatible ROS 2 firmware; the host/container setup never flashes it.
+
+Your GitHub SSH identity needs read access to this repository and **all nine
+submodule repositories**, including those that are private. The car's supplied
+SSH login key does not provide GitHub access. Use your GitHub identity on the
+Jetson, or connect from your notebook with `ssh -A` and a GitHub key loaded into
+your SSH agent. Keep private keys on your notebook when using agent forwarding.
+
+Build the image from the tracked Dockerfile on the ARM64 Jetson. This is the
+source installation path and does not require a previously published MXCK image:
 
 ```bash
-git clone --recurse-submodules -b orin_ws https://github.com/william-mx/mxck2_ws.git ~/mxck2_ws
+git clone --recurse-submodules -b orin_ws git@github.com:william-mx/mxck2_ws.git ~/mxck2_ws
 cd ~/mxck2_ws
-docker compose -f .devcontainer/docker-compose.yml pull
+docker build -t mxwilliam/mxck:jazzy-orin .
 docker compose -f .devcontainer/docker-compose.yml run --rm dev
 ```
 
 Inside the container, build the student workspace once and source it:
 
 ```bash
-colcon build --symlink-install
+colcon build --symlink-install --executor sequential
 source install/setup.bash
 ```
+
+The image build downloads CUDA/ROS/vendor dependencies and can take a while.
+If your maintainer has published the validated image,
+`docker compose -f .devcontainer/docker-compose.yml pull` can replace the image build. Do not assume
+that a local image on another car is available in Docker Hub.
 
 Repeat the build after changing packages. New container shells source an existing workspace installation automatically. Opening a shell never builds packages or starts sensors or motors.
 
@@ -31,7 +48,7 @@ docker compose -f .devcontainer/docker-compose.yml up -d
 ./add_ros_docker.sh
 ```
 
-`./run_ros_docker.sh` opens a temporary development shell. Set `MXCK_IMAGE` to use a different published tag. Set `ROS_DOMAIN_ID` to the domain assigned to your vehicle (default: 30).
+`./run_ros_docker.sh` opens a temporary development shell. Set `MXCK_IMAGE` to use a different published tag. Set `ROS_DOMAIN_ID` to the domain compiled into your MCU firmware (default: 0, matching the supplied ROS 2 lights firmware).
 
 ## Maintainers: build, check and publish
 
@@ -54,7 +71,7 @@ docker login
 docker push mxwilliam/mxck:jazzy-orin
 ```
 
-Students pull the published image; they do not need to compile CUDA, RealSense or vendor ROS packages. Their own ROS packages still build explicitly in the mounted workspace.
+With a published image, students can pull it instead of compiling CUDA, RealSense or vendor ROS packages. Their own ROS packages still build explicitly in the mounted workspace.
 
 The image pins CUDA 13.2.1, PyTorch 2.10.0, torchvision 0.25.0, TensorRT 10.16.1.11, Ultralytics 8.4.215, RealSense SDK/wrapper 2.58.4/4.58.4, and upstream RPLIDAR ROS 2.1.4. The LiDAR driver is built under `/opt/vendor_ws`; the older Jazzy apt driver crashed with angle compensation enabled on the attached device. `ros2_pydata` is installed from its GitHub repository at the commit recorded in the Dockerfile. Rebuild TensorRT engines on this Jetson; engines from older JetPack/TensorRT versions are not portable.
 
@@ -85,7 +102,10 @@ no automatic restart. They share host networking, IPC and one explicit ROS domai
 Kickstart reuses the persistent MCU service, so stopping driving leaves USS/IMU
 available for PDC and lights. Foxglove supplies the fixed transforms throughout.
 
-Provision on the Jetson after building/sourcing the workspace:
+Provision on the Jetson after the explicit container image and colcon builds above.
+The generated `build/`, `install/` and `log/` directories belong to this clone; do
+not copy them from another car. The setup script checks for the workspace install
+and host J-Link tool before creating the customer containers:
 
 ```bash
 cp .devcontainer/customer-demo.env.example .devcontainer/customer-demo.env
@@ -108,8 +128,11 @@ Validated on mxck0030 on 2026-11-27 with the body and VESC disconnected: 22
 software tests passed, Portainer controlled the introduction sequence, camera
 images and LiDAR scans reached Foxglove, MCU IMU stayed near 49.5 Hz, PDC
 published empty clouds, and the light command sequence ended with both outputs
-off. PDC and the three RC Python nodes stopped cleanly. Actual driving, valid USS
-distances and visible lamps still require connected hardware.
+off. PDC and the three RC Python nodes stopped cleanly. A follow-up run on 2026-11-30 with body and VESC connected passed camera,
+LiDAR, MCU IMU, real PDC data and remote reset. The operator confirmed wheels-free
+RC forward rotation/stopping and the full lights demo. All ten USS channels had
+positive readings initially; later BR stayed at -1 and BL was intermittent, so
+continuous USS ranging remains open.
 
 Starting/stopping containers through Portainer does not start their Compose
 dependencies. Keep `mxck-micro` running and start `mxck-foxglove` before the demos.
