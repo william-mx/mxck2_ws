@@ -1,7 +1,7 @@
 name: mxck-introduction
 
 x-ros: &ros
-  image: ${MXCK_IMAGE:-mxwilliam/mxck:jazzy-orin}
+  image: ${MXCK_IMAGE:-mxwilliam/mxck:mxck-jazzy-ubuntu-24.04}
   runtime: nvidia
   network_mode: host
   ipc: host

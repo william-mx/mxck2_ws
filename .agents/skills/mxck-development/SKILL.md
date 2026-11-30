@@ -24,9 +24,9 @@ From the workspace root on the **Jetson**, use the existing image convention:
 
 ```bash
 git submodule update --init --recursive
-docker pull mxwilliam/mxck:jazzy-orin
+docker pull mxwilliam/mxck:mxck-jazzy-ubuntu-24.04
 # Alternatively build the image from source:
-docker build -t mxwilliam/mxck:jazzy-orin .
+docker build -t mxwilliam/mxck:mxck-jazzy-ubuntu-24.04 .
 docker compose -f .devcontainer/docker-compose.yml run --rm dev
 ```
 
@@ -140,6 +140,6 @@ other changes; report pre-existing lint failures separately from behavior tests.
 Commit/push a changed submodule on its own branch first, then commit/push its
 gitlink in the parent `orin_ws` repository. Never commit credentials, generated
 builds, per-car environment or customer bundles. Image publishing is a separate
-maintainer action: validate ARM64, then `docker push mxwilliam/mxck:jazzy-orin`
+maintainer action: validate ARM64, then `docker push mxwilliam/mxck:mxck-jazzy-ubuntu-24.04`
 when requested. End with changes, checks, hardware capability gaps and the final
 running services; do not claim physical verification from software messages alone.

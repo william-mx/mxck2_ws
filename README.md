@@ -30,7 +30,7 @@ source installation path and does not require a previously published MXCK image:
 ```bash
 git clone --recurse-submodules -b orin_ws git@github.com:william-mx/mxck2_ws.git ~/mxck2_ws
 cd ~/mxck2_ws
-docker build -t mxwilliam/mxck:jazzy-orin .
+docker build -t mxwilliam/mxck:mxck-jazzy-ubuntu-24.04 .
 docker compose -f .devcontainer/docker-compose.yml run --rm dev
 ```
 
@@ -62,7 +62,7 @@ docker compose -f .devcontainer/docker-compose.yml up -d
 Build on the ARM64 Jetson:
 
 ```bash
-docker build -t mxwilliam/mxck:jazzy-orin .
+docker build -t mxwilliam/mxck:mxck-jazzy-ubuntu-24.04 .
 docker compose -f .devcontainer/docker-compose.yml run --rm dev bash -c 'colcon build --symlink-install'
 docker compose -f .devcontainer/docker-compose.yml run --rm dev python tests/gpu_smoke.py
 ```
@@ -75,10 +75,14 @@ After validation, publish the image from your Docker Hub account:
 
 ```bash
 docker login
-docker push mxwilliam/mxck:jazzy-orin
+docker push mxwilliam/mxck:mxck-jazzy-ubuntu-24.04
 ```
 
 With a published image, students can pull it instead of compiling CUDA, RealSense or vendor ROS packages. Their own ROS packages still build explicitly in the mounted workspace.
+
+The tag follows the existing `mxck-humble-ubuntu-22.04` naming style. The shorter
+`mxwilliam/mxck:jazzy-orin` tag is also published as an alias for existing cars.
+This image is ARM64 for the validated JetPack release, not a generic x86 image.
 
 The image pins CUDA 13.2.1, PyTorch 2.10.0, torchvision 0.25.0, TensorRT 10.16.1.11, Ultralytics 8.4.215, RealSense SDK/wrapper 2.58.4/4.58.4, and upstream RPLIDAR ROS 2.1.4. The LiDAR driver is built under `/opt/vendor_ws`; the older Jazzy apt driver crashed with angle compensation enabled on the attached device. `ros2_pydata` is installed from its GitHub repository at the commit recorded in the Dockerfile. Rebuild TensorRT engines on this Jetson; engines from older JetPack/TensorRT versions are not portable.
 
