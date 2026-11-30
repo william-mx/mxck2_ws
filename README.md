@@ -110,6 +110,8 @@ Aliases in `.bash_aliases` start individual functions explicitly. `kickstart` ca
 ## Portainer customer introduction
 
 See [CUSTOMER_INTRODUCTION.md](CUSTOMER_INTRODUCTION.md) for the operator sequence.
+Import [foxglove/layouts/mxck_demo.json](foxglove/layouts/mxck_demo.json) in Foxglove
+for the demo panel layout.
 The restored `.devcontainer/docker-compose.all.yml` uses the existing image and
 launches; it does not build software when a customer presses Start. It supplies
 Portainer CE 2.45.4 and named Foxglove, camera, LiDAR, micro, kickstart, PDC and

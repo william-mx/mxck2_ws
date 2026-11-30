@@ -2,7 +2,8 @@
 
 Use the prepared car and its supplied SSH access files. Foxglove runs on the
 customer computer. Portainer and the MCU agent already run on the Jetson.
-The named demo containers are prepared but stopped. No Foxglove layout is supplied.
+The named demo containers are prepared but stopped. The supplied
+[Foxglove demo layout](foxglove/layouts/mxck_demo.json) configures the demo panels.
 
 ## Connect
 
@@ -37,6 +38,10 @@ The tunnel keeps the same local addresses over USB and Wi-Fi:
 2. **Foxglove:** start `mxck-foxglove`. Open a current Foxglove application and
    choose a Foxglove WebSocket connection to `ws://localhost:8765`. This container
    also supplies the car's fixed transforms. Keep it running until the end.
+   Import [mxck_demo.json](foxglove/layouts/mxck_demo.json) using Foxglove's layout
+   import action. Its 3D display frame is `base_link`. Panels receive data when
+   their corresponding demo containers are running; you can also configure them
+   manually as described below.
 3. **Camera:** start `mxck-camera`. Add an Image panel and select
    `/camera/camera/color/image_raw`. Confirm live images, then stop `mxck-camera`.
 4. **LiDAR:** start `mxck-lidar`. Add a 3D panel, use display frame `base_link`,

@@ -1,0 +1,292 @@
+{
+  "configById": {
+    "Image!2q397ja": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {
+        "imageTopic": "/camera/camera/color/image_raw"
+      }
+    },
+    "3D!191hfql": {
+      "cameraState": {
+        "perspective": false,
+        "distance": 4.756537705090612,
+        "phi": 41.441986432185296,
+        "thetaOffset": 90.00000000000013,
+        "targetOffset": [
+          0.6120898606748997,
+          -0.5723579254967467,
+          1.6965626688379714e-16
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "followTf": "base_link",
+      "fixedFrame": "base_link",
+      "scene": {
+        "transforms": {
+          "visible": true
+        },
+        "labelScaleFactor": 0.4
+      },
+      "transforms": {
+        "frame:base_link": {
+          "visible": false
+        },
+        "frame:camera_rgb": {
+          "visible": false
+        },
+        "frame:front_axle": {
+          "visible": true
+        },
+        "frame:laser": {
+          "visible": false
+        },
+        "frame:USS_BC": {
+          "visible": false
+        },
+        "frame:USS_BL": {
+          "visible": false
+        },
+        "frame:USS_BR": {
+          "visible": false
+        },
+        "frame:USS_FC": {
+          "visible": false
+        },
+        "frame:USS_FL": {
+          "visible": false
+        },
+        "frame:USS_FR": {
+          "visible": false
+        },
+        "frame:USS_SLB": {
+          "visible": false
+        },
+        "frame:USS_SLF": {
+          "visible": false
+        },
+        "frame:USS_SRB": {
+          "visible": false
+        },
+        "frame:USS_SRF": {
+          "visible": false
+        },
+        "frame:camera_link": {
+          "visible": false
+        },
+        "frame:camera_color_frame": {
+          "visible": false
+        },
+        "frame:camera_color_optical_frame": {
+          "visible": false
+        }
+      },
+      "topics": {
+        "/sensing/lidar/lidar_bumper_back/points": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/sensing/lidar/lidar_bumper_front/points": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/sensing/lidar/lidar_roof_back/points": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/sensing/lidar/lidar_roof_front/points": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/sensing/lidar/lidar_roof_left/points": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/sensing/lidar/lidar_roof_right/points": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/sensing/lidar/lidar_roof_top/points": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/bevdriver/markers": {
+          "visible": false
+        },
+        "/bevformer/markers": {
+          "visible": true,
+          "ns:boxes": {
+            "visible": true
+          },
+          "namespaces": {
+            "boxes": {
+              "visible": true
+            }
+          }
+        },
+        "/bevdriver/trajectory": {
+          "visible": true
+        },
+        "/robot_description": {
+          "visible": false
+        },
+        "/scan": {
+          "visible": true,
+          "colorField": "range",
+          "colorMode": "colormap",
+          "colorMap": "rainbow",
+          "pointSize": 4
+        },
+        "/pdc": {
+          "visible": true,
+          "colorField": "z",
+          "colorMode": "colormap",
+          "colorMap": "turbo",
+          "pointSize": 3.62
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": true,
+          "drawBehind": false,
+          "instanceId": "7a782b57-51b3-4f50-906d-d0db1938fed8",
+          "layerId": "foxglove.Grid",
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {}
+    },
+    "Plot!4gbnqmm": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/imu.angular_velocity.z",
+          "enabled": true,
+          "color": "#4e98e2",
+          "id": "0ac8c78f-d823-4beb-bb9d-c2e3b0fbf753",
+          "label": "yaw"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/imu.angular_velocity.y",
+          "enabled": false,
+          "color": "#f5774d",
+          "id": "e974bd42-b0cd-41d7-bf1d-24a969f7b89c",
+          "label": "pitch"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/imu.angular_velocity.x",
+          "enabled": false,
+          "color": "#f7df71",
+          "id": "584471ae-0e1e-4ff1-9f69-1eab08ba8166",
+          "label": "roll"
+        }
+      ]
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "first": {
+      "first": "Image!2q397ja",
+      "second": "Plot!4gbnqmm",
+      "direction": "row",
+      "splitPercentage": 49.59723820483315
+    },
+    "second": "3D!191hfql",
+    "direction": "column"
+  }
+}
