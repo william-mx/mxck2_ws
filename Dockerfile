@@ -25,7 +25,7 @@ RUN python3 -m venv --system-site-packages /opt/venv
 ENV PATH=/opt/venv/bin:$PATH
 RUN printf 'numpy==1.26.4\nopencv-python==4.10.0.84\ntorch==2.10.0\ntorchvision==0.25.0\n' > /opt/python-constraints.txt \
     && pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cu130 torch==2.10.0 torchvision==0.25.0
-RUN pip install --no-cache-dir -c /opt/python-constraints.txt \
+RUN pip install --no-cache-dir --extra-index-url https://pypi.nvidia.com -c /opt/python-constraints.txt \
        ultralytics==8.4.215 tensorrt-cu13==10.16.1.11 pycuda==2026.1 \
        git+https://github.com/william-mx/ros2_pydata.git@040a9fd5933005dd053857d93338435496e560eb
 
