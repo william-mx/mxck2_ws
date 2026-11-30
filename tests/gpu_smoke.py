@@ -2,18 +2,18 @@
 import importlib
 import subprocess
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import numpy as np
 import torch
 import torchvision
 import tensorrt as trt
+import pycuda.driver as cuda
+import pycuda.autoinit
 from ultralytics import YOLO
 from cv_bridge import CvBridge
 from ament_index_python.packages import get_package_prefix
 from ros2_pydata import image_to_np, to_detection2d_array, from_detection2d_array, to_label_info, from_label_info
-from pilotnet.trt_engine_loader import TensorRTModel
 from yolo_vision.utils import parse_predictions
 
 # Exercise CUDA and torchvision's compiled GPU operators.
@@ -26,7 +26,7 @@ assert torchvision.ops.nms(boxes, scores, 0.5).tolist() == [0]
 torch.cuda.synchronize()
 print('PyTorch and torchvision CUDA passed:', torch.cuda.get_device_name(0))
 
-# Build a fresh TensorRT engine on this GPU, then exercise PilotNet's PyCUDA path.
+# Build and execute a fresh TensorRT engine without any optional driving package.
 logger = trt.Logger(trt.Logger.WARNING)
 builder = trt.Builder(logger)
 network = builder.create_network(0)
@@ -39,13 +39,21 @@ config = builder.create_builder_config()
 config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, 64 * 1024 * 1024)
 serialized = builder.build_serialized_network(network, config)
 assert serialized is not None
-with TemporaryDirectory() as directory:
-    engine_path = Path(directory) / 'double.engine'
-    engine_path.write_bytes(bytes(serialized))
-    model = TensorRTModel(str(engine_path))
-    image = np.arange(35 * 160, dtype=np.float32).reshape(35, 160, 1) / 1000
-    np.testing.assert_allclose(model.predict(image), image.ravel() * 2, rtol=1e-5)
-print('TensorRT engine build and PilotNet/PyCUDA inference passed:', trt.__version__)
+runtime = trt.Runtime(logger)
+engine = runtime.deserialize_cuda_engine(serialized)
+context = engine.create_execution_context()
+image = np.arange(35 * 160, dtype=np.float32) / 1000
+output = np.empty_like(image)
+input_gpu, output_gpu = cuda.mem_alloc(image.nbytes), cuda.mem_alloc(output.nbytes)
+assert context.set_tensor_address('input', int(input_gpu))
+assert context.set_tensor_address('output', int(output_gpu))
+cuda.memcpy_htod(input_gpu, image)
+stream = cuda.Stream()
+assert context.execute_async_v3(stream_handle=stream.handle)
+stream.synchronize()
+cuda.memcpy_dtoh(output, output_gpu)
+np.testing.assert_allclose(output, image * 2, rtol=1e-5)
+print('TensorRT engine build and PyCUDA inference passed:', trt.__version__)
 
 # Run the bundled YOLO checkpoint on CUDA without downloading weights.
 yolo = YOLO('/opt/models/yolo11n.pt')
@@ -70,10 +78,10 @@ image_message = CvBridge().cv2_to_imgmsg(image, encoding='bgr8')
 np.testing.assert_array_equal(image_to_np(image_message)[0], image)
 
 # Import application modules without constructing nodes or publishing commands.
-for module in ['drive_manager.drive_manager_node', 'pilotnet.run_pilotnet', 'yolo_vision.run_yolo', 'vision_speed_guard.speed_guard_node']:
+for module in ['vehicle_control.rc_to_joy', 'light_control.lights_control', 'pdc_visualization.pdc_pointcloud', 'yolo_vision.run_yolo']:
     importlib.import_module(module)
 # Check the interpreter used by ros2 run, without constructing a vehicle node.
-entrypoint = Path(get_package_prefix('pilotnet')) / 'lib/pilotnet/run_pilotnet'
+entrypoint = Path(get_package_prefix('yolo_vision')) / 'lib/yolo_vision/run_yolo'
 node_python = entrypoint.read_text().splitlines()[0].removeprefix('#!')
-subprocess.run([node_python, '-c', 'import pilotnet.run_pilotnet; import yolo_vision.run_yolo'], check=True)
+subprocess.run([node_python, '-c', 'import yolo_vision.run_yolo; import light_control.lights_control'], check=True)
 print('ROS Jazzy application imports, entrypoint interpreter and message conversion passed')

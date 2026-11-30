@@ -11,6 +11,7 @@ services:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
     volumes:
       - ..:/mxck2_ws
+      - ../.bash_aliases:/root/.bash_aliases:ro
       - /dev:/dev
       - /opt/SEGGER:/opt/SEGGER:ro
       - ../scripts/reset_micro:/usr/local/bin/reset_micro:ro

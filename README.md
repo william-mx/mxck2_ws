@@ -2,7 +2,7 @@
 
 One development container for vehicle control, sensors and perception on the Orin Nano with JetPack 7.2.1. CUDA and ROS are installed in the image; the host needs Docker and the NVIDIA Container Toolkit.
 
-The workspace contains `mxck_run`, `vehicle_control`, and nine independent Git submodules, including `light_control`. Manufacturer packages are installed under `/opt/vendor_ws` in the image. They do not belong in this repository's `src` directory.
+The workspace contains five packages: `mxck_run`, `vehicle_control`, and the three public Git submodules `pdc_visualization`, `yolo_vision` and `light_control`. Manufacturer packages are installed under `/opt/vendor_ws` in the image. They do not belong in this repository's `src` directory.
 
 For agent-assisted setup, sensor operation or development, invoke
 `$mxck-development` in Codex or `/mxck-development` in Claude Code from this
@@ -18,19 +18,17 @@ including the official SEGGER J-Link ARM64 package for automatic MCU reset.
 The Jetson needs JetPack 7.2.1 / Ubuntu 24.04 ARM64. The controller must already
 have compatible ROS 2 firmware; the host/container setup never flashes it.
 
-Your GitHub SSH identity needs read access to this repository and **all nine
-submodule repositories**, including those that are private. The car's supplied
-SSH login key does not provide GitHub access. Use your GitHub identity on the
-Jetson, or connect from your notebook with `ssh -A` and a GitHub key loaded into
-your SSH agent. Keep private keys on your notebook when using agent forwarding.
+This branch and all three submodule repositories are public and use HTTPS for
+cloning; customers do not need GitHub SSH keys or access to private development
+repositories. The car's supplied SSH key is only for logging into the Jetson.
 
-Build the image from the tracked Dockerfile on the ARM64 Jetson. This is the
-source installation path and does not require a previously published MXCK image:
+Pull the published ARM64 image on the Jetson, then build this clone's ROS
+packages inside it:
 
 ```bash
-git clone --recurse-submodules -b orin_ws git@github.com:william-mx/mxck2_ws.git ~/mxck2_ws
+git clone --recurse-submodules -b orin_ws https://github.com/william-mx/mxck2_ws.git ~/mxck2_ws
 cd ~/mxck2_ws
-docker build -t mxwilliam/mxck:mxck-jazzy-ubuntu-24.04 .
+docker pull mxwilliam/mxck:mxck-jazzy-ubuntu-24.04
 docker compose -f .devcontainer/docker-compose.yml run --rm dev
 ```
 
@@ -41,10 +39,18 @@ colcon build --symlink-install --executor sequential
 source install/setup.bash
 ```
 
-The image build downloads CUDA/ROS/vendor dependencies and can take a while.
-If your maintainer has published the validated image,
-`docker compose -f .devcontainer/docker-compose.yml pull` can replace the image build. Do not assume
-that a local image on another car is available in Docker Hub.
+To rebuild the image from source, replace the pull with
+`docker build -t mxwilliam/mxck:mxck-jazzy-ubuntu-24.04 .` from the workspace root.
+That downloads CUDA/ROS/vendor dependencies and compiles RealSense and the vendor
+drivers, so it takes considerably longer. No manually patched image or files
+from another car are required.
+
+Application packages are mounted from this checkout rather than baked into the
+image. Add another package or Git submodule under `src/`, run `colcon build`, then
+source `install/setup.bash`. The image already supports the former optional
+driving/odometry packages; adding them back needs no Dockerfile change. New
+system or library dependencies can require an image update. Compose also mounts
+this checkout's `.bash_aliases`, so alias changes need no image rebuild.
 
 Repeat the build after changing packages. New container shells source an existing workspace installation automatically. Opening a shell never builds packages or starts sensors or motors.
 
@@ -67,7 +73,7 @@ docker compose -f .devcontainer/docker-compose.yml run --rm dev bash -c 'colcon 
 docker compose -f .devcontainer/docker-compose.yml run --rm dev python tests/gpu_smoke.py
 ```
 
-The smoke test runs GPU calculations, torchvision NMS, a freshly built TensorRT engine through PilotNet's PyCUDA loader, YOLO inference with the bundled checkpoint, and ROS message conversions. It does not start vehicle nodes.
+The smoke test runs GPU calculations, torchvision NMS, a freshly built TensorRT engine through PyCUDA, YOLO inference with the bundled checkpoint, and ROS message conversions. It does not start vehicle nodes or import optional driving packages.
 
 Commit and push each changed submodule on its own branch before updating and publishing the parent workspace gitlinks and `orin_ws` branch. This keeps a fresh recursive clone reproducible.
 
@@ -86,11 +92,10 @@ This image is ARM64 for the validated JetPack release, not a generic x86 image.
 
 The image pins CUDA 13.2.1, PyTorch 2.10.0, torchvision 0.25.0, TensorRT 10.16.1.11, Ultralytics 8.4.215, RealSense SDK/wrapper 2.58.4/4.58.4, and upstream RPLIDAR ROS 2.1.4. The LiDAR driver is built under `/opt/vendor_ws`; the older Jazzy apt driver crashed with angle compensation enabled on the attached device. `ros2_pydata` is installed from its GitHub repository at the commit recorded in the Dockerfile. Rebuild TensorRT engines on this Jetson; engines from older JetPack/TensorRT versions are not portable.
 
-Before using PilotNet, rebuild its supplied engine inside the container:
-
-```bash
-python -m pilotnet.build_engine src/pilotnet/models/apricot-cherry-23/pilotnet.onnx
-```
+TensorRT engines from other JetPack/TensorRT versions need rebuilding on the target
+Jetson. PilotNet, parking, odometry, DriveManager, custom interfaces and speed-guard
+packages are outside this customer branch; their standalone repositories are
+unchanged. RC driving uses `vehicle_control` directly and does not need them.
 
 YOLO uses `src/yolo_vision/models/best.pt` when supplied. Otherwise, it uses the image’s bundled YOLO11n COCO checkpoint at `/opt/models/yolo11n.pt`; no first-run download is needed. Your traffic-sign model still needs its own trained weights.
 
@@ -100,7 +105,7 @@ The Compose service exposes USB, serial and input devices to the development con
 
 RealSense uses RSUSB and needs no host SDK or patched camera kernel. On 2026-11-20, the attached D435IF produced RGB/depth near 15 Hz and IMU near 200 Hz, the LiDAR produced scans near 10.6 Hz, and VESC firmware 7.0 produced telemetry at 50 Hz. The host permissions worked without changing udev rules, including unprivileged container tests. The camera logged intermittent USB control-transfer warnings and missing IMU calibration, so precision calibration and prolonged reliability remain separate checks. Motor/servo commands and the existing microcontroller firmware were not tested. Do not flash firmware as part of an image build.
 
-Aliases in `.bash_aliases` start individual functions explicitly. `kickstart`, PilotNet, parking and speed-control aliases can activate vehicle control; only run them when the vehicle is prepared for operation.
+Aliases in `.bash_aliases` start individual functions explicitly. `kickstart` can activate vehicle control; only run it when the vehicle is prepared for operation.
 
 ## Portainer customer introduction
 
@@ -164,8 +169,8 @@ An existing healthy MCU connection is reused without another reset. To run only
 the demo program, use `ros2 run light_control switch_lights_on`.
 The lighting launch does not start the motor driver or RC control.
 
-The alias is bundled when building the image. With an older image, load the
-updated workspace aliases using `source /mxck2_ws/.bash_aliases`.
+Compose mounts the workspace aliases into interactive shells. After editing them
+in an existing shell, run `source /mxck2_ws/.bash_aliases`.
 The mxck0030 demonstration was validated with `ROS_DOMAIN_ID=0`; set
 `export ROS_DOMAIN_ID=0` for its current firmware before starting the launch.
 

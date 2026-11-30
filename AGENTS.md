@@ -6,7 +6,7 @@ topics, launch commands and optional hardware. Canonical skills live in
 `.agents/skills/`; Claude Code uses relative links under `.claude/skills/`.
 
 Read the current source and diff before changing packages. Keep changes small;
-use existing launches and scripts. Nine `src/` directories are independent Git
+use existing launches and scripts. Three `src/` directories are independent Git
 submodules: publish their changes before updating parent gitlinks. Keep vendor
 drivers in the Docker image and generated builds, credentials and car settings
 out of Git. Starting a control launch can move steering/motors; a build or shell

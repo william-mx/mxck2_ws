@@ -16,9 +16,10 @@ package and reuse existing launches rather than adding another startup wrapper.
 Host: JetPack 7.2.1 / Ubuntu 24.04 ARM64, Docker with NVIDIA Container Toolkit,
 stable USB permissions, and SEGGER J-Link for automatic MCU reset. Host provisioning
 belongs to MXcarkit's `jetpack7-orin-nano` branch and `mxcarkit-setup` skill, not a
-host ROS installation. This checkout should be `orin_ws` with all nine submodules
-initialized at the recorded gitlinks. Inspect existing work before updating it.
-GitHub SSH access must include the private submodules.
+host ROS installation. This checkout should be `orin_ws` with its three public
+submodules initialized at the recorded gitlinks: PDC, YOLO and lights. The parent
+and submodules support anonymous HTTPS cloning. Inspect existing work before
+updating it.
 
 From the workspace root on the **Jetson**, use the existing image convention:
 
@@ -45,6 +46,14 @@ generated locally. For a package change use `colcon build --symlink-install
 --executor sequential --packages-up-to PACKAGE`, then source again. Use a separate
 container terminal for inspection while a launch runs. Persistent development:
 `docker compose -f .devcontainer/docker-compose.yml up -d`, then `./add_ros_docker.sh`.
+
+Application source belongs in the mounted workspace. To add an optional package,
+add its submodule under `src/`, build with colcon and source the result. The image
+already supports the former optional driving/odometry packages; they are not
+part of this customer checkout. No Dockerfile change is needed for source-only
+additions using installed dependencies. New system/library dependencies can
+require an image update. Compose also mounts this checkout's `.bash_aliases`,
+so updating aliases does not require rebuilding the image.
 
 ## Select this car's capabilities
 
@@ -106,7 +115,7 @@ Compose dependencies. A lights launch that owns a new MCU agent keeps that agent
 alive after the demo; when it reuses the persistent MCU service, the lights
 container exits when its program finishes.
 
-`kickstart`, parking, PilotNet and speed-control launches can command the vehicle.
+`kickstart` can command the vehicle, as can optional control packages added later.
 Before an authorized test, verify the operator has wheels free, RC neutral in
 Deadman and hardware prepared. Do not publish motor/servo commands as a build
 test. Calibration requires neutral zero-speed RC messages and includes a steering
@@ -121,8 +130,8 @@ message types, QoS and positional MCU array layouts. Keep vendor drivers in
 smallest change that addresses the task; keep new dependencies and helper layers
 out unless needed. Do not infer magnetometer fusion or lighting hardware merely
 from an installed package. Inspect actual source topic names before wiring
-controllers together; the development packages do not all publish the names
-listed in DriveManager's selectable modes.
+controllers together. RC driving uses `vehicle_control` directly; this checkout
+does not require DriveManager or `mxck_interfaces`.
 
 Focused existing behavior tests (inside the built container):
 

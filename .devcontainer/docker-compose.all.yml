@@ -17,6 +17,7 @@ x-ros: &ros
     NVIDIA_DRIVER_CAPABILITIES: compute,utility
   volumes:
     - ..:/mxck2_ws:ro
+    - ../.bash_aliases:/root/.bash_aliases:ro
     - /dev:/dev
     - /opt/SEGGER:/opt/SEGGER:ro
     - ../scripts/reset_micro:/usr/local/bin/reset_micro:ro
