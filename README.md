@@ -138,9 +138,12 @@ the customer names must not already belong to a different Compose project.
 Provision only while driving is stopped. The initial Portainer admin password is
 generated once in `.customer-demo/portainer-admin-password` (excluded from Git).
 The persistent `mxck_portainer_data` volume retains the account and settings.
-The UI listens on Jetson loopback port 9443; `ssh_config_template` forwards it and
-Foxglove port 8765. Supply a separate customer SSH key, the car's verified host key,
-and the completed configuration through the customer access bundle.
+Portainer starts with Docker and is available directly at `http://<car-ip>:9000`
+on the same Wi-Fi network or USB connection (`http://192.168.55.1:9000` over USB).
+No SSH tunnel is required for Portainer. The optional `ssh_config_template`
+forwards Portainer port 9000 and Foxglove port 8765. Supply a separate customer
+SSH key, the car's verified host key, and the completed configuration through
+the customer access bundle.
 
 Validated on mxck0030 on 2026-11-27 with the body and VESC disconnected: 22
 software tests passed, Portainer controlled the introduction sequence, camera

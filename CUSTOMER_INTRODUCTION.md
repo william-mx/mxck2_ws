@@ -1,16 +1,26 @@
 # Customer introduction
 
-Use the prepared car and its supplied SSH access files. Foxglove runs on the
-customer computer. Portainer and the MCU agent already run on the Jetson.
+Use the prepared car. Foxglove runs on the customer computer. Portainer and the
+MCU agent already run on the Jetson. Portainer is accessible directly over Wi-Fi
+or USB; the supplied SSH access files provide a tunnel for Foxglove.
 The named demo containers are prepared but stopped. The supplied
 [Foxglove demo layout](foxglove/layouts/mxck_demo.json) configures the demo panels.
 
 ## Connect
 
-1. Copy the supplied private key and known-hosts file into `~/.ssh/`, then add the
-   supplied SSH configuration to `~/.ssh/config`. On Linux/macOS, give the private
-   key mode `600`.
-2. Connect the car by USB and keep this command running in a terminal:
+1. Connect the computer to the same Wi-Fi network as the car, to the car's
+   hotspot, or directly to the car by USB.
+2. Open Portainer at `http://<car-ip>:9000` and log in as `admin` using the
+   supplied password. Over USB, open [Portainer](http://192.168.55.1:9000).
+   For the car's hotspot, use `http://10.42.0.1:9000`. On another Wi-Fi network,
+   use the car's current Wi-Fi address. Portainer starts automatically with
+   Docker; no SSH connection is required.
+3. Open the `primary` Docker environment and its containers. Use the exact names
+   below; they belong to the `mxck-introduction` Compose project. Keep
+   `mxck-portainer` and `mxck-micro` running throughout.
+4. For Foxglove, copy the supplied private key and known-hosts file into
+   `~/.ssh/`, then add the supplied SSH configuration to `~/.ssh/config`. On
+   Linux/macOS, give the private key mode `600`. Keep this command running:
 
    ```bash
    ssh -N usb_mxck0030
@@ -18,18 +28,12 @@ The named demo containers are prepared but stopped. The supplied
 
    Use `wifi_mxck0030` instead when connected through Wi-Fi. Its configured IP
    address must match the car's current address. Open only one of these tunnels.
-3. Open [Portainer](https://localhost:9443), accept the car's initial self-signed
-   HTTPS certificate, and log in as `admin` using the supplied password.
-4. Open the `primary` Docker environment and its containers. Use the exact names
-   below; they belong to the `mxck-introduction` Compose project. Keep
-   `mxck-portainer` and `mxck-micro` running throughout.
-
-The tunnel keeps the same local addresses over USB and Wi-Fi:
+   The tunnel also provides optional Portainer access at `http://localhost:9000`.
 
 | Application | Address |
 | --- | --- |
-| Portainer | `https://localhost:9443` |
-| Foxglove WebSocket | `ws://localhost:8765` |
+| Portainer | `http://<car-ip>:9000` (USB: `http://192.168.55.1:9000`) |
+| Foxglove WebSocket | `ws://localhost:8765` through the SSH tunnel |
 
 ## Introduction order
 
@@ -74,7 +78,10 @@ remain stopped during this introduction.
 
 ## If a step is blank
 
-- Confirm `mxck-micro` and `mxck-foxglove` are running, and the SSH tunnel is open.
+- If Portainer is unreachable, check the car's current IP address and use HTTP
+  on port 9000. The computer must be connected by USB or on the same network.
+- For blank Foxglove panels, confirm `mxck-micro` and `mxck-foxglove` are running,
+  and the SSH tunnel is open.
 - Open the relevant container's logs. After connecting the body, restart micro
   and confirm actual USS distances before expecting PDC points.
 - A missing VESC is expected while the motor controller is disconnected. The

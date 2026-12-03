@@ -30,6 +30,6 @@ compose=(docker compose --env-file "$demo_env" -f "$workspace_dir/.devcontainer/
 "${compose[@]}" --profile demo create
 "${compose[@]}" up -d portainer micro
 
-echo "Portainer: https://localhost:9443 through the customer SSH tunnel (user: admin)."
+echo "Portainer: http://<car-ip>:9000 (USB: http://192.168.55.1:9000; user: admin)."
 echo "Initial password: $password_file"
 echo "Demo containers are ready. Start individual containers in Portainer."

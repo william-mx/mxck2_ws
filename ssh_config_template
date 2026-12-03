@@ -10,7 +10,7 @@ Host usb_mxck0000 wifi_mxck0000
   ExitOnForwardFailure yes
   ServerAliveInterval 15
   ServerAliveCountMax 3
-  LocalForward 9443 127.0.0.1:9443
+  LocalForward 9000 127.0.0.1:9000
   LocalForward 8765 127.0.0.1:8765
 
 Host usb_mxck0000
@@ -20,5 +20,5 @@ Host wifi_mxck0000
   HostName 192.168.0.101
 
 # Keep one tunnel open: ssh -N usb_mxck0000 (or wifi_mxck0000).
-# Portainer: https://localhost:9443
+# Portainer: http://<car-ip>:9000 directly, or http://localhost:9000 through the tunnel
 # Foxglove WebSocket: ws://localhost:8765
